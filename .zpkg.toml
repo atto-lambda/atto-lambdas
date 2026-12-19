@@ -1,0 +1,48 @@
+[package]
+org = "atto-lambda"
+name = "atto-lambdas"
+version = "0.1.0"
+description = "Provider-neutral serverless functions for atto-lambda"
+license = "MIT"
+language = "rust"
+
+[package.repository]
+vcs = "git"
+url = "https://github.com/atto-lambda/atto-lambdas"
+
+[dependencies]
+"flags-2-env/flags-2-env" = "^0.3.0"
+"oresoftware/next-loggers" = "^0.1.0"
+"oresoftware/ores-middleware" = "^0.1.0"
+
+[install]
+dir = ".vendor/.zed"
+
+[targets.repository]
+dir = "."
+adapter = "none"
+
+[targets.rust]
+dir = "."
+adapter = "rust"
+
+[targets.contracts]
+dir = "contracts"
+adapter = "none"
+
+[targets.conformance]
+dir = "conformance"
+adapter = "none"
+
+[build]
+command = "cargo build --locked --release --features http,portable"
+
+# Released Zed currently exposes package-level `test` here; other lifecycle
+# admission is implemented by tracked `.zpkg/hooks/*` in the generated repo.
+[scripts]
+test = "sh conformance/check.sh"
+
+[publish]
+include_readme = true
+tag_format = "v{version}"
+exclude = [".env", ".env.*", "target/**", "**/*.log", ".vendor/**"]

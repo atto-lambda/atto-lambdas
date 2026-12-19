@@ -1,0 +1,348 @@
+name: lambdas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lambdas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TJSV_REVISION: d776d54d7138bb199ed86d550e22b1570536f4df
+  CARGO_LAMBDA_VERSION: 1.9.2
+  CARGO_LAMBDA_X86_64_SHA256: b5c258c424ebaef39541c3641f33c51137ee6c426016f365628fedb2c737271d
+  ZIG_VERSION: 0.13.0
+  ZIG_X86_64_LINUX_SHA256: d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea
+
+jobs:
+  runtime-config-contract:
+    name: Root TOML and secret-boundary bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+
+      - name: Validate the owner-authoritative OTEL policy and secret boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test_ores_otel_runtime_config.py
+
+      - name: Verify ores-sops plaintext boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fx '/env/dec/' .gitignore
+          grep -Fx '/env/enc/*' .gitignore
+          grep -Fx '!/env/enc/dev.env.enc' .gitignore
+          grep -Fx '!/env/enc/prod.env.enc' .gitignore
+          test ! -e env/dec
+          test ! -e .env
+
+  contract-parity:
+    name: Independent TypeSpec and JSON Schema parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+      - name: Enforce independent TypeSpec and JSON Schema authorities
+        uses: ORESoftware/typespec-json-schema-validator@d776d54d7138bb199ed86d550e22b1570536f4df
+      - name: Verify current Contract IR against both authorities
+        uses: ORESoftware/typespec-json-schema-validator/actions/verify-contract-ir@d776d54d7138bb199ed86d550e22b1570536f4df
+        with:
+          contract_ir: .typespec-json-schema-validator/contract-ir.json
+          report: .typespec-json-schema-validator/report.json
+          typespec: schema-authority/main.tsp
+          schema: schema-authority/authored.schema.json
+          generated_schema: .typespec-json-schema-validator/generated/typespec.generated.schema.json
+          expected_declarations: '["Ores.LambdaRuntime.Operation","Ores.LambdaRuntime.Provider"]'
+          verification: .typespec-json-schema-validator/contract-ir-verification.json
+
+      - name: Retain contract evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lambda-contract-parity-${{ github.run_id }}
+          path: .typespec-json-schema-validator/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+
+  test:
+    name: Rust and entrypoint verification
+    needs: [runtime-config-contract, contract-parity]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+      - name: Install the declared Rust toolchain
+        uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c
+        with:
+          toolchain: "1.88"
+          components: rustfmt, clippy
+      - name: Keep Docker and OCI build definitions aligned
+        run: cmp -s Dockerfile Containerfile
+      - name: Test container entrypoint contract
+        run: sh scripts/test-entrypoint.sh
+      - name: Verify formatting
+        run: cargo fmt --all --check
+      - name: Verify committed dependency graph
+        run: cargo metadata --locked --all-features --format-version 1 >/dev/null
+      - name: Test all supported adapters
+        run: cargo test --locked --features http,portable,aws --all-targets
+      - name: Lint all supported adapters
+        run: cargo clippy --locked --features http,portable,aws --all-targets -- -D warnings
+
+  container-artifacts:
+    name: OCI image ${{ matrix.arch }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix: { arch: [amd64, arm64] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build target architecture image
+        run: >-
+          docker buildx build
+          --platform linux/${{ matrix.arch }}
+          --build-arg VCS_REF=${{ github.sha }}
+          --tag lambdas-ci:${{ matrix.arch }}
+          --load .
+
+  oci-layout:
+    name: Multi-platform OCI layout
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build multi-platform OCI layout
+        run: >-
+          docker buildx build
+          --platform linux/amd64,linux/arm64
+          --build-arg VCS_REF=${{ github.sha }}
+          --output type=oci,dest=/tmp/lambdas.oci .
+      - name: Retain OCI layout
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lambdas-oci-layout-${{ github.run_id }}
+          path: /tmp/lambdas.oci
+          if-no-files-found: error
+          retention-days: 30
+
+  aws-artifacts:
+    name: AWS ${{ matrix.arch }} artifact
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix: { arch: [arm64, x86-64] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+      - name: Install the declared Rust toolchain
+        uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c
+        with:
+          toolchain: "1.88"
+      - name: Install checksum-pinned Cargo Lambda
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/cargo-lambda.tar.gz"
+          extract="${RUNNER_TEMP}/cargo-lambda-bin"
+          mkdir -p "${extract}"
+          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error \
+            "https://github.com/cargo-lambda/cargo-lambda/releases/download/v${CARGO_LAMBDA_VERSION}/cargo-lambda-v${CARGO_LAMBDA_VERSION}.x86_64-unknown-linux-musl.tar.gz" \
+            --output "${archive}"
+          printf '%s  %s\n' "${CARGO_LAMBDA_X86_64_SHA256}" "${archive}" | sha256sum --check --strict -
+          tar -xzf "${archive}" -C "${extract}"
+          binary="$(find "${extract}" -type f -name cargo-lambda -print -quit)"
+          test -n "${binary}"
+          install -m 0755 "${binary}" "${HOME}/.cargo/bin/cargo-lambda"
+          cargo lambda --version
+      - name: Install checksum-pinned Zig
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/zig.tar.xz"
+          extract="${RUNNER_TEMP}/zig"
+          mkdir -p "${extract}"
+          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error \
+            "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-x86_64-${ZIG_VERSION}.tar.xz" \
+            --output "${archive}"
+          printf '%s  %s\n' "${ZIG_X86_64_LINUX_SHA256}" "${archive}" | sha256sum --check --strict -
+          tar -xJf "${archive}" -C "${extract}" --strip-components=1
+          test -x "${extract}/zig"
+          test -d "${extract}/lib"
+          echo "${extract}" >> "${GITHUB_PATH}"
+          "${extract}/zig" version | grep -Fx "${ZIG_VERSION}"
+      - name: Build AWS ZIP artifacts from the committed graph
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          case "${ARCH}" in
+            arm64) architecture=(--arm64) ;;
+            x86-64) architecture=(--x86-64) ;;
+            *) echo "unsupported architecture: ${ARCH}" >&2; exit 2 ;;
+          esac
+          cargo lambda build \
+            --locked \
+            --release \
+            "${architecture[@]}" \
+            --features aws \
+            --bin worker-aws \
+            --bin health \
+            --output-format zip
+      - name: Add immutable invocation policy to AWS ZIP artifacts
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          command -v zip >/dev/null
+          command -v unzip >/dev/null
+          for source in .ores-mw.toml .ores-otel.toml config/ores-middleware.stack.json; do
+            test -f "${source}"
+            test ! -L "${source}"
+          done
+          for binary in worker-aws health; do
+            archive="target/lambda/${binary}/bootstrap.zip"
+            archive_abs="$(realpath "${archive}")"
+            stage="${RUNNER_TEMP}/aws-policy-${ARCH}-${binary}"
+            rm -rf "${stage}"
+            mkdir -p "${stage}/config"
+            unzip -q "${archive}" -d "${stage}"
+            test -f "${stage}/bootstrap"
+            test ! -L "${stage}/bootstrap"
+            install -m 0444 .ores-mw.toml "${stage}/.ores-mw.toml"
+            install -m 0444 .ores-otel.toml "${stage}/.ores-otel.toml"
+            install -m 0444 config/ores-middleware.stack.json "${stage}/config/ores-middleware.stack.json"
+            chmod 0555 "${stage}/bootstrap" "${stage}/config"
+            rm -f "${archive}"
+            (
+              cd "${stage}"
+              zip -X -q "${archive_abs}" \
+                bootstrap \
+                .ores-mw.toml \
+                .ores-otel.toml \
+                config/ores-middleware.stack.json
+            )
+          done
+      - name: Verify AWS ZIP policy closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(printf '%s\n' \
+            .ores-mw.toml \
+            .ores-otel.toml \
+            bootstrap \
+            config/ores-middleware.stack.json | sort)"
+          for binary in worker-aws health; do
+            archive="target/lambda/${binary}/bootstrap.zip"
+            test -s "${archive}"
+            actual="$(unzip -Z1 "${archive}" | sed 's#^\./##' | sort)"
+            test "${actual}" = "${expected}"
+            unzip -p "${archive}" .ores-mw.toml | cmp - .ores-mw.toml
+            unzip -p "${archive}" .ores-otel.toml | cmp - .ores-otel.toml
+            unzip -p "${archive}" config/ores-middleware.stack.json | \
+              cmp - config/ores-middleware.stack.json
+          done
+      - name: Record source, architecture, runtime, policy, and checksums
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          manifest=target/lambda/manifest.jsonl
+          : > "${manifest}"
+          policy_manifest_sha="$(sha256sum .ores-mw.toml | awk '{print $1}')"
+          policy_stack_sha="$(sha256sum config/ores-middleware.stack.json | awk '{print $1}')"
+          policy_otel_sha="$(sha256sum .ores-otel.toml | awk '{print $1}')"
+          for binary in worker-aws health; do
+            archive="target/lambda/${binary}/bootstrap.zip"
+            test -s "${archive}"
+            jq -cn \
+              --arg adapter aws \
+              --arg architecture "${ARCH}" \
+              --arg archive "${archive}" \
+              --arg binary "${binary}" \
+              --arg cargoLambda "$(cargo lambda --version)" \
+              --arg runtime provided.al2023 \
+              --arg sha256 "$(sha256sum "${archive}" | awk '{print $1}')" \
+              --arg sourceRevision "${GITHUB_SHA}" \
+              --arg rustToolchain "$(rustc -V)" \
+              --arg middlewareManifestSha256 "${policy_manifest_sha}" \
+              --arg middlewareStackSha256 "${policy_stack_sha}" \
+              --arg otelPolicySha256 "${policy_otel_sha}" \
+              '{adapter:$adapter,architecture:$architecture,archive:$archive,binary:$binary,cargoLambda:$cargoLambda,runtime:$runtime,sha256:$sha256,sourceRevision:$sourceRevision,rustToolchain:$rustToolchain,policy:{middlewareManifestSha256:$middlewareManifestSha256,middlewareStackSha256:$middlewareStackSha256,otelPolicySha256:$otelPolicySha256}}' \
+              >> "${manifest}"
+          done
+          test "$(wc -l < "${manifest}")" -eq 2
+          sha256sum target/lambda/*/bootstrap.zip > target/lambda/SHA256SUMS
+      - name: Retain exact AWS artifact evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: aws-${{ matrix.arch }}-${{ github.run_id }}
+          path: target/lambda/
+          if-no-files-found: error
+          retention-days: 30
+
+  images:
+    name: Publish generated-repository OCI images
+    needs: [container-artifacts, oci-layout, aws-artifacts]
+    # The unrendered template intentionally contains placeholder coordinates; consumer repos publish only after scaffold replacement.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository != 'ORESoftware/ores-lambdas-template'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ORESoftware/ores-gha-workflows/.github/workflows/container-images.yml@09317aaf8f89a58b9ee87755db4daa2b242d6cb2
+    with:
+      image-name: atto-lambda/atto-lambdas
+      push: true
+      gcp-project: atto-lambda
+      dockerhub-namespace: oresoftware
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}

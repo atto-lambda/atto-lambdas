@@ -1,0 +1,9 @@
+{
+  "provider": "cloudflare-workers",
+  "requestId": "untrusted-body",
+  "command": {
+    "schemaVersion": "atto.worker-command.v1",
+    "operation": "health",
+    "payload": {}
+  }
+}

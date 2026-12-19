@@ -1,0 +1,11 @@
+{
+  "name": "atto-lambdas",
+  "runtime": "oci",
+  "image": "ghcr.io/atto-lambda/atto-lambdas:main",
+  "entry": ["worker-http"],
+  "env": { "SCINTILLA_FUNCTION": "atto-lambdas" },
+  "http": { "port": 8080, "healthz": "/healthz", "readyz": "/readyz" },
+  "bindings": [{ "type": "http", "route": "/invoke" }],
+  "concurrency": { "perReplica": 32 },
+  "retry": { "maxAttempts": 3, "backoff": "exponential" }
+}

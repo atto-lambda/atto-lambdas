@@ -1,0 +1,73 @@
+schema_version = "ores.lambda.manifest/v1"
+
+[repository]
+organization = "atto-lambda"
+repository = "atto-lambdas"
+
+# ores-middleware is an invocation-boundary requirement, not merely an ingress layer.
+# Generated repositories must materialize .ores-mw.toml before promotion.
+[middleware]
+required = true
+package = "oresoftware/ores-middleware"
+config_path = ".ores-mw.toml"
+execution = "invocation"
+fail_closed = true
+
+[local_ingress]
+enabled = true
+bind = "127.0.0.1:8088"
+request_timeout_ms = 10000
+max_request_body_bytes = 1048576
+max_response_body_bytes = 8388608
+max_attempts = 2
+
+# One manifest entry describes one deployed invocation surface. The same custom
+# runtime source can legitimately feed both an HTTP listener and a direct cloud
+# callback, but their trigger and middleware semantics remain explicit.
+[[functions]]
+id = "worker"
+entrypoint = "worker-http"
+trigger = "http"
+middleware_required = true
+
+[functions.source]
+kind = "custom"
+repository = "atto-lambdas"
+path = "src/runtime.rs"
+
+[functions.local]
+working_dir = "atto-lambdas"
+command = ["cargo", "run", "--locked", "--features", "http", "--bin", "worker-http"]
+bind_env = "LAMBDAS_BIND"
+host = "127.0.0.1"
+start_port = 19200
+replicas = 2
+
+[functions.http]
+ingress_path_prefix = "/__ores/lambda/worker"
+methods = ["POST"]
+hosts = []
+priority = 100
+preserve_host = false
+
+[[functions]]
+id = "worker-aws"
+entrypoint = "worker-aws"
+trigger = "direct"
+middleware_required = true
+
+[functions.source]
+kind = "custom"
+repository = "atto-lambdas"
+path = "src/runtime.rs"
+
+[[functions]]
+id = "health-aws"
+entrypoint = "health"
+trigger = "direct"
+middleware_required = true
+
+[functions.source]
+kind = "custom"
+repository = "atto-lambdas"
+path = "src/bin/health.rs"

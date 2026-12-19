@@ -1,0 +1,115 @@
+schema_version = 1
+
+# Always-on baseline. This file already lives at the generated repository root.
+[[concerns]]
+id = "otel"
+canonical_file = ".ores-otel.toml"
+owner = "https://github.com/ores-otel"
+mode = "required"
+template = ""
+
+[[concerns]]
+id = "middleware"
+canonical_file = ".ores-mw.toml"
+owner = "https://github.com/ORESoftware/ores-middleware"
+source_revision = "91a054a0c3c7a49e2b2a2346cbbc5c9a85523dfd"
+mode = "optional"
+template = "config/concerns/templates/ores-mw.toml"
+
+[[concerns]]
+id = "rate-limit"
+canonical_file = ".ores-rl.toml"
+owner = "https://github.com/ores-rate-limit/ores-rl-lib-core"
+source_revision = "47c207d71de00e6624e66dfc64c33fe0e40b9113"
+mode = "optional"
+template = "config/concerns/templates/ores-rl.toml"
+tjsv_required = true
+typespec = "contracts/authorities/typespec/rate-limit-config.v1.tsp"
+json_schema = "contracts/authorities/json-schema/rate-limit-config.v1.schema.json"
+
+[[concerns]]
+id = "locks"
+canonical_file = ".ores-lock.toml"
+owner = "https://github.com/ORESoftware/ores-locks-and-leases"
+source_revision = "b800f5f9a5fec829af2849bbc8252fb58e845cbd"
+mode = "optional"
+template = "config/concerns/templates/ores-lock.toml"
+tjsv_required = true
+typespec = "contracts/lock-config/typespec/main.tsp"
+json_schema = "contracts/lock-config/json-schema/contract.schema.json"
+
+[[concerns]]
+id = "chat"
+canonical_file = ".ores-chat.toml"
+owner = "https://github.com/ores-chat/ores-chat-interfaces"
+source_revision = "217bcd221bcc914629e59f9ad87e300abf5501fc"
+mode = "optional"
+template = "config/concerns/templates/ores-chat.toml"
+tjsv_required = true
+typespec = "contracts/ores-chat-config/ores-chat-config.tsp"
+json_schema = "contracts/ores-chat-config/ores-chat-config.schema.json"
+
+[[concerns]]
+id = "shared-auth"
+canonical_file = ".shared-auth.toml"
+aliases = [".auth-shared.toml"]
+owner = "https://github.com/shared-auth/shared-auth-interfaces"
+source_revision = "52b7ac7fbf0c7c169684f613eda923f3aa6c82e9"
+mode = "optional"
+template = "config/concerns/templates/shared-auth.toml"
+
+[[concerns]]
+id = "redis-lru"
+canonical_file = ".ores-lru.toml"
+owner = "https://github.com/ores-redis-lru-cache/ores-lru-redis-interfaces"
+source_revision = "42752563772e3af5a58cf17abc2f1deade4038b2"
+mode = "optional"
+template = "config/concerns/templates/ores-lru.toml"
+tjsv_required = true
+typespec = "contracts/typespec/main.tsp"
+json_schema = "contracts/json-schema/authored.schema.json"
+
+# Recognized fleet contracts whose owner schema/example must be reviewed before
+# the template may materialize them. Cataloguing them lets audits detect their
+# filenames without fabricating semantics or silently enabling a dependency.
+[[concerns]]
+id = "forms"
+canonical_file = ".ores-forms.toml"
+owner = "https://github.com/ores-forms"
+mode = "owner-schema-required"
+template = ""
+
+[[concerns]]
+id = "opto-sync"
+canonical_file = ".opto-sync.toml"
+owner = "https://github.com/opto-sync"
+mode = "owner-schema-required"
+template = ""
+
+[[concerns]]
+id = "legal"
+canonical_file = ".ores-legal.toml"
+owner = "https://github.com/ores-legal"
+mode = "owner-schema-required"
+template = ""
+
+[[concerns]]
+id = "wasm"
+canonical_file = ".ores-wasm.toml"
+owner = "https://github.com/ores-wasm-loaders"
+mode = "owner-schema-required"
+template = ""
+
+[[concerns]]
+id = "rpc"
+canonical_file = ".ores-rpc.toml"
+owner = "https://github.com/ORESoftware/api-docs"
+mode = "owner-schema-required"
+template = ""
+
+[[concerns]]
+id = "fanwaave"
+canonical_file = ".fanwaave-cfg.toml"
+owner = "https://github.com/fanwaave"
+mode = "owner-schema-required"
+template = ""
