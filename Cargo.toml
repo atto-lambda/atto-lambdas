@@ -14,6 +14,10 @@ path = "src/lib.rs"
 [features]
 default = []
 aws = ["dep:lambda_runtime", "dep:tokio", "dep:ores-middleware"]
+# Cloudflare Workers: fetch-shaped adapter over the bounded core. No extra
+# dependencies — the Worker script owns the fetch lifecycle, this crate only
+# converts request bytes into a status plus one JSON receipt.
+cloudflare = []
 http = ["dep:axum", "dep:tokio", "dep:flags2env", "dep:ores-middleware", "ores-middleware/axum"]
 vercel = ["dep:vercel_runtime", "dep:tokio"]
 portable = []
