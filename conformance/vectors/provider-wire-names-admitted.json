@@ -1,0 +1,10 @@
+{
+  "name": "every-provider-wire-name-admitted",
+  "provider": "scintilla",
+  "input": {
+    "provider": "scintilla",
+    "requestId": "vec:prov-der.1",
+    "command": { "schemaVersion": "atto.worker-command.v1", "operation": "health" }
+  },
+  "expected": { "ok": true, "operation": "health" }
+}
