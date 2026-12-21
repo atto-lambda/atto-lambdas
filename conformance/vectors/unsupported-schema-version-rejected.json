@@ -1,0 +1,10 @@
+{
+  "name": "unsupported-schema-version-rejected",
+  "provider": "local",
+  "input": {
+    "provider": "local",
+    "requestId": "vec-schema",
+    "command": { "schemaVersion": "atto.worker-command.v0", "operation": "health" }
+  },
+  "expected": { "ok": false, "code": "unsupported_schema_version" }
+}

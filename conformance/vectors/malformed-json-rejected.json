@@ -1,0 +1,6 @@
+{
+  "name": "malformed-json-rejected",
+  "provider": "local",
+  "input": "{",
+  "expected": { "ok": false, "code": "invalid_invocation" }
+}

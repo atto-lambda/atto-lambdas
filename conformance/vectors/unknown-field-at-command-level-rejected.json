@@ -1,0 +1,14 @@
+{
+  "name": "unknown-field-at-command-level-rejected",
+  "provider": "local",
+  "input": {
+    "provider": "local",
+    "requestId": "vec-unknown",
+    "command": {
+      "schemaVersion": "atto.worker-command.v1",
+      "operation": "health",
+      "extra": 1
+    }
+  },
+  "expected": { "ok": false, "code": "invalid_invocation" }
+}

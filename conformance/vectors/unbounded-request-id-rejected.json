@@ -1,0 +1,10 @@
+{
+  "name": "unbounded-request-id-rejected",
+  "provider": "local",
+  "input": {
+    "provider": "local",
+    "requestId": "has space",
+    "command": { "schemaVersion": "atto.worker-command.v1", "operation": "health" }
+  },
+  "expected": { "ok": false, "code": "unbounded_identifier" }
+}

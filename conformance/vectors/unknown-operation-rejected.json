@@ -1,0 +1,10 @@
+{
+  "name": "unknown-operation-rejected",
+  "provider": "local",
+  "input": {
+    "provider": "local",
+    "requestId": "vec-op",
+    "command": { "schemaVersion": "atto.worker-command.v1", "operation": "reboot" }
+  },
+  "expected": { "ok": false, "code": "invalid_invocation" }
+}

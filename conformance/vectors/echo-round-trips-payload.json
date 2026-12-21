@@ -1,0 +1,14 @@
+{
+  "name": "echo-round-trips-payload",
+  "provider": "local",
+  "input": {
+    "provider": "local",
+    "requestId": "vec-echo",
+    "command": {
+      "schemaVersion": "atto.worker-command.v1",
+      "operation": "echo",
+      "payload": { "k": "v", "n": [1, 2, 3], "nested": { "deep": true } }
+    }
+  },
+  "expected": { "ok": true, "operation": "echo", "result": { "k": "v", "n": [1, 2, 3], "nested": { "deep": true } } }
+}
