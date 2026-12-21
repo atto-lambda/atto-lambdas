@@ -9,6 +9,8 @@ pub mod adapters;
 #[cfg(feature = "page")]
 pub mod page_http;
 pub mod runtime;
+#[cfg(feature = "portable")]
+pub mod receipt_log;
 
 pub use runtime::{
     dispatch, Invocation, Operation, Provider, Receipt, MAX_INVOCATION_BYTES, SCHEMA_VERSION,
