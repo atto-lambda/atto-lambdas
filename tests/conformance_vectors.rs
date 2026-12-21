@@ -34,7 +34,7 @@ fn load_vectors() -> Vec<(String, Vec<u8>, Value)> {
             .unwrap_or_else(|| panic!("vector {} missing name", path.display()));
         let input = match &vector["input"] {
             Value::String(s) => s.as_bytes().to_vec(),
-            other => serde_json::to_vec(other).unwrap().into(),
+            other => serde_json::to_vec(other).unwrap(),
         };
         let expected = vector["expected"].clone();
         out.push((name.to_owned(), input, expected));
