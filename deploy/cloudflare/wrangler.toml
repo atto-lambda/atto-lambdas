@@ -1,0 +1,13 @@
+# Minimal Cloudflare Workers deploy manifest for atto-lambdas.
+#
+# The Worker script is out of scope for this repository (Workers scripts are
+# deployed per-product); this manifest pins the contract a generated script
+# must honour: POST the v1 envelope bytes to the Worker, forward the
+# `x-request-id` header, and return the adapter's status plus JSON body.
+name = "atto-lambdas-worker"
+main = "src/worker.ts"
+compatibility_date = "2026-12-19"
+
+[vars]
+# The envelope surface the Worker must target. Bump only with SCHEMA_VERSION.
+ATTO_SCHEMA_VERSION = "atto.worker-command.v1"
