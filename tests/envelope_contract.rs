@@ -24,7 +24,7 @@ fn envelope_bytes(
 ) -> Vec<u8> {
     let mut v = envelope(provider, request_id, op, payload).into_bytes();
     // Trailing JSON whitespace is legal and lets us land exactly on a byte budget.
-    v.extend(std::iter::repeat(b' ').take(pad));
+    v.extend(std::iter::repeat_n(b' ', pad));
     v
 }
 
