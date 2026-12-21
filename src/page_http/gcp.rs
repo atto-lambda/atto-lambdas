@@ -48,6 +48,9 @@ where
         .map_err(|error| RuntimeError::provider("gcp", error))
 }
 
+// Boxed bodies make `Response<Body>` exceed the `result_large_err` threshold;
+// boxing the error would add an allocation on every request for no benefit.
+#[allow(clippy::result_large_err)]
 async fn from_request(request: Request<Body>) -> Result<PageHttpRequest, Response<Body>> {
     let (parts, body) = request.into_parts();
     let method = match parts.method.as_str() {
