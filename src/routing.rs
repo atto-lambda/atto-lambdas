@@ -292,6 +292,18 @@ impl Fleet {
         self.processes.len()
     }
 
+    /// All registered process ids, in sorted order.
+    #[must_use]
+    pub fn process_ids(&self) -> Vec<ProcessId> {
+        self.processes.keys().cloned().collect()
+    }
+
+    /// Address of a registered process, if any.
+    #[must_use]
+    pub fn address_of(&self, id: &ProcessId) -> Option<String> {
+        self.processes.get(id).map(|r| r.address.clone())
+    }
+
     /// Number of placed tenants.
     #[must_use]
     pub fn tenant_count_total(&self) -> usize {
