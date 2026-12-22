@@ -76,6 +76,10 @@ name = "fleet-health"
 path = "src/bin/fleet_health.rs"
 required-features = ["http"]
 
+[[bin]]
+name = "actor-node"
+path = "src/bin/actor_node.rs"
+
 # Vercel's official Rust runtime discovers api/*.rs; the catch-all forwards every path to the core.
 [[bin]]
 name = "vercel-worker"

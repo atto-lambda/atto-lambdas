@@ -5,7 +5,9 @@
 //! never turns a page into a command or RPC operation.
 #![forbid(unsafe_code)]
 
+pub mod admission;
 pub mod adapters;
+pub mod envelope;
 pub mod health;
 pub mod ingress;
 #[cfg(feature = "page")]
