@@ -168,6 +168,16 @@ impl Fleet {
         Ok(())
     }
 
+    /// Drain every registered process (shutdown path: existing tenants
+    /// stay, no new placements). Returns the drained ids.
+    pub fn drain_all(&mut self) -> Vec<ProcessId> {
+        let ids: Vec<ProcessId> = self.processes.keys().cloned().collect();
+        for id in &ids {
+            let _ = self.drain(id);
+        }
+        ids
+    }
+
     /// Remove a process and all its placements (call after [`Fleet::rebalance`]).
     ///
     /// # Errors
