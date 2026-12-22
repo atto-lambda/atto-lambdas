@@ -8,7 +8,9 @@
 pub mod adapters;
 #[cfg(feature = "page")]
 pub mod page_http;
+pub mod routing;
 pub mod runtime;
+pub mod supervisor;
 #[cfg(feature = "portable")]
 pub mod receipt_log;
 

@@ -1,0 +1,39 @@
+// Grandaddy supervisor hierarchy — ILLUSTRATIVE ONLY, NOT EXECUTABLE.
+// `define supervisor` and the spawn_*/restart/escalate intrinsics are
+// DRAFT/TARGET in atto-spec chapter 13 and are not yet lowered by
+// atto-source.llvm. The host admission model in src/supervisor.rs is
+// authoritative until guest execution evidence exists. Do not treat
+// this file as a conformance fixture.
+//
+// Shape: one grandaddy per OS process; one tenant-vm supervisor per
+// tenant; one actor supervisor per tenant-vm for untrusted actors.
+
+define supervisor Grandaddy as
+  async on_start() -> void ::
+    await self.spawn_supervisor(TenantVmSupervisor(), restart: #permanent)
+  end
+
+  async on_panic(Failure f) -> void ::
+    await self.restart(f.child)
+  end
+end
+
+define supervisor TenantVmSupervisor as
+  async on_start() -> void ::
+    await self.spawn_supervisor(ActorSupervisor(), restart: #permanent)
+  end
+
+  async on_panic(Failure f) -> void ::
+    await self.escalate(f)
+  end
+end
+
+define supervisor ActorSupervisor as
+  async on_start() -> void ::
+    await self.spawn_actor(UntrustedWorker(), restart: #transient)
+  end
+
+  async on_panic(Failure f) -> void ::
+    await self.restart(f.child)
+  end
+end
