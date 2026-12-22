@@ -6,6 +6,8 @@
 #![forbid(unsafe_code)]
 
 pub mod adapters;
+pub mod health;
+pub mod ingress;
 #[cfg(feature = "page")]
 pub mod page_http;
 pub mod routing;

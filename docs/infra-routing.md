@@ -1,7 +1,9 @@
 # Infra routing — 10–15 processes per box
 
-Status: **placement model implemented** (`src/routing.rs`); the
-ingress forwarder and health-check loop are the next slice.
+Status: **placement, health tracking, and ingress forwarder
+implemented** (`src/routing.rs`, `src/health.rs`, `src/ingress.rs`).
+The remaining slice is the long-running health-check loop binary
+that drives `HealthTracker` from real probes.
 
 ## Analogy
 
@@ -33,12 +35,20 @@ ingress ── tenant ──▶ Fleet::route ──▶ process ──▶ grandad
 - Bounds: 64 processes (covers 10–15 per box), 1,024 tenants per
   process, tenant ids 1–128 chars of `[A-Za-z0-9-_.]`.
 
+## Health and ingress
+
+`HealthTracker` records probe outcomes with a staleness window
+(default 30 s); a failed probe clears health immediately, and
+`apply_to_fleet` pushes flags into the fleet. `probe_tcp` is a
+bounded TCP connect. The ingress (`src/ingress.rs`) extracts the
+tenant from `x-atto-tenant`, resolves it via `Fleet::route`, and
+relays raw request bytes with bounded request/response sizes and
+connect/read/write timeouts. It never parses the envelope.
+
 ## Next slices
 
-1. Health-check loop feeding `Fleet::set_healthy` from process
-   `/healthz` probes; drain on SIGTERM.
-2. Ingress forwarder: HTTP adapter resolves the tenant, calls
-   `Fleet::route`, forwards to the process address.
-3. Persistence of placement (so a fleet restart does not re-hash
+1. Long-running health-check loop binary driving `HealthTracker`
+   from real probes; drain on SIGTERM.
+2. Persistence of placement (so a fleet restart does not re-hash
    every tenant) — placement is a cache, not authority; the
    grandaddy's tenant registry remains authoritative.
