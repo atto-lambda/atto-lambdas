@@ -71,6 +71,11 @@ name = "worker-portable"
 path = "src/bin/worker_portable.rs"
 required-features = ["portable"]
 
+[[bin]]
+name = "fleet-health"
+path = "src/bin/fleet_health.rs"
+required-features = ["http"]
+
 # Vercel's official Rust runtime discovers api/*.rs; the catch-all forwards every path to the core.
 [[bin]]
 name = "vercel-worker"
