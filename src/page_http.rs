@@ -29,6 +29,9 @@ pub struct IngressProvenance {
 }
 
 impl IngressProvenance {
+    // Consumed by the page-aws/page-gcp provider adapters; unused when only
+    // the `page` feature is enabled.
+    #[allow(dead_code)]
     pub(crate) fn provider(provider: &'static str, request_id: impl Into<String>) -> Self {
         Self {
             provider,
@@ -117,6 +120,9 @@ impl RuntimeError {
         Self::StateInit(error)
     }
 
+    // Consumed by the page-aws/page-gcp provider adapters; unused when only
+    // the `page` feature is enabled.
+    #[allow(dead_code)]
     pub(crate) fn provider(provider: &'static str, error: impl fmt::Display) -> Self {
         Self::Provider {
             provider,
@@ -234,6 +240,9 @@ fn single_header<'a>(headers: &'a BTreeMap<String, Vec<String>>, name: &str) -> 
     (values.len() == 1).then(|| values[0].as_str())
 }
 
+// Consumed by the page-aws/page-gcp provider adapters; unused when only
+// the `page` feature is enabled.
+#[allow(dead_code)]
 pub(crate) fn normalize_header(
     headers: &mut BTreeMap<String, Vec<String>>,
     name: &str,
@@ -250,6 +259,7 @@ pub(crate) fn normalize_header(
     Ok(())
 }
 
+#[allow(dead_code)]
 fn http_token_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric()
         || matches!(
