@@ -39,7 +39,7 @@ jobs:
           contract: lambda-runtime
 
       - name: Verify current Contract IR against both authorities
-        uses: ORESoftware/typespec-json-schema-validator/actions/verify-contract-ir@d776d54d7138bb199ed86d550e22b1570536f4df
+        uses: ORESoftware/typespec-json-schema-validator/actions/verify-contract-ir@f386c78e44c93309029e186799d926c652cb0d96
         with:
           contract_ir: .typespec-json-schema-validator/contract-ir.json
           report: .typespec-json-schema-validator/report.json
