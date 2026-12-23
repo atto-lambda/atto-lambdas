@@ -64,6 +64,18 @@ fn two_processes_admit_then_fence_on_epoch_rotation() {
 }
 
 #[test]
+fn signed_frames_admit_and_wrong_secret_is_rejected() {
+    let addr = free_addr();
+    let mut receiver = spawn_receiver(&addr, &[("ATTO_NODE_SECRET", "s3cret")]);
+    std::thread::sleep(Duration::from_millis(200));
+    let reply = run_sender(&addr, &[("ATTO_NODE_SECRET", "s3cret")]);
+    assert!(reply.starts_with("ADMITTED"), "got {reply:?}");
+    let reply = run_sender(&addr, &[("ATTO_NODE_SECRET", "wrong")]);
+    assert!(reply.contains("REJECTED Auth"), "got {reply:?}");
+    kill_and_wait(receiver);
+}
+
+#[test]
 fn sender_fails_closed_when_receiver_is_down() {
     let addr = free_addr();
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_actor-node"));

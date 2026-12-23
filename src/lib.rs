@@ -7,7 +7,10 @@
 
 pub mod admission;
 pub mod adapters;
+pub mod auth;
+pub mod durable;
 pub mod envelope;
+pub mod ownership;
 pub mod health;
 pub mod ingress;
 #[cfg(feature = "page")]
