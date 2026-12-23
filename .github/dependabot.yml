@@ -1,0 +1,23 @@
+# Dependabot configuration for atto-lambdas. Cargo.lock is committed, so
+# cargo updates arrive as lockfile-refreshing PRs that CI verifies with
+# --locked.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      runtime-deps:
+        patterns:
+          - "tokio"
+          - "lambda_runtime"
+          - "vercel_runtime"
+          - "axum"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
