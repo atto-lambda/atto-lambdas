@@ -3,7 +3,9 @@ name = "atto-lambdas"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
-publish = false
+# Release slice (issue: Phase 5). The single non-additive line in Cargo.toml:
+# the crate ships to crates.io as v0.1.0. All git deps are exact-rev pinned.
+publish = true
 description = "Provider-neutral Rust functions for atto-lambda: one bounded command core, thin adapters for AWS Lambda, Cloud Run, Azure Functions, Vercel, Scintilla and local hosts."
 license = "MIT"
 
