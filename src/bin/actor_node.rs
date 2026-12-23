@@ -15,6 +15,7 @@
 //! generation 2.
 
 use atto_lambdas::admission::{Admission, Current, Hint, Receiver, Request};
+use atto_lambdas::auth::{sign_frame, verify_frame};
 use atto_lambdas::envelope::{decode, encode, MAX_FRAME_BYTES};
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -84,6 +85,17 @@ fn run_receiver() -> Result<(), String> {
         {
             continue;
         }
+        // Authenticate before admission when a shared secret is set.
+        let frame = match std::env::var("ATTO_NODE_SECRET") {
+            Ok(secret) => match verify_frame(secret.as_bytes(), &frame) {
+                Ok(frame) => frame.to_vec(),
+                Err(e) => {
+                    let _ = stream.write_all(format!("REJECTED Auth({e})").as_bytes());
+                    continue;
+                }
+            },
+            Err(_) => frame,
+        };
         let reply = match decode(&frame) {
             Ok(envelope) => {
                 let hint = Hint {
@@ -123,6 +135,10 @@ fn run_sender() -> Result<(), String> {
     let mut request = request;
     request.bytes = payload.len() as u64;
     let frame = encode(now_secs() + 30, &request, &payload)?;
+    let frame = match std::env::var("ATTO_NODE_SECRET") {
+        Ok(secret) => sign_frame(secret.as_bytes(), &frame),
+        Err(_) => frame,
+    };
     let mut stream = TcpStream::connect(&peer).map_err(|e| format!("connect {peer}: {e}"))?;
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
