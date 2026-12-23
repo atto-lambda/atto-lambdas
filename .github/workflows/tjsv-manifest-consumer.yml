@@ -34,12 +34,12 @@ jobs:
           show-progress: false
 
       - name: Enforce independent TypeSpec and JSON Schema authorities from manifest
-        uses: ORESoftware/typespec-json-schema-validator@d776d54d7138bb199ed86d550e22b1570536f4df
+        uses: ORESoftware/typespec-json-schema-validator@bcaa60a11221fb75ff3c71517c618cffb1882adf
         with:
           contract: lambda-runtime
 
       - name: Verify current Contract IR against both authorities
-        uses: ORESoftware/typespec-json-schema-validator/actions/verify-contract-ir@d776d54d7138bb199ed86d550e22b1570536f4df
+        uses: ORESoftware/typespec-json-schema-validator/actions/verify-contract-ir@bcaa60a11221fb75ff3c71517c618cffb1882adf
         with:
           contract_ir: .typespec-json-schema-validator/contract-ir.json
           report: .typespec-json-schema-validator/report.json
