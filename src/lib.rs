@@ -8,6 +8,7 @@
 pub mod admission;
 pub mod adapters;
 pub mod auth;
+pub mod consensus;
 pub mod durable;
 pub mod envelope;
 pub mod ownership;
@@ -17,6 +18,7 @@ pub mod ingress;
 pub mod page_http;
 pub mod routing;
 pub mod runtime;
+pub mod wal;
 pub mod supervisor;
 #[cfg(feature = "portable")]
 pub mod receipt_log;
